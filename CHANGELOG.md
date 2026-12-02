@@ -11,6 +11,9 @@ only: no arrows or emoji, which Mickey's font may not have.
 
 ## Unreleased
 
+- Pairing again shows the code on both PCs and asks on both, even when
+  only one of them had removed the other: before, the PC that still knew
+  the other showed nothing to compare.
 - A PC you removed in Settings can be connected again: removing it could
   leave it half removed, and Connect then said it was already one of this
   PC's PCs (thanks, MR-KOKOS).
