@@ -200,14 +200,20 @@ impl Settings {
             self.message = i18n::tf("settings.not_saved", &[("err", &err)]);
             return;
         }
+        // Untrusted before the file loses them, and nothing saved if that
+        // fails: a PC gone from config.toml but still trusted is joined
+        // back by the group, and can then be neither seen nor added (#586).
+        for key in &removed {
+            if let Err(err) = crate::mickey::ask(&["forget", key])
+                && !untrusted_already(&err)
+            {
+                self.message = i18n::tf("settings.not_forgotten", &[("err", &err)]);
+                return;
+            }
+        }
         let written = config::path().and_then(|path| config::write(&path, &text));
         self.message = match written {
             Ok(()) => {
-                for key in &removed {
-                    if let Err(err) = crate::mickey::ask(&["forget", key]) {
-                        eprintln!("mickey-ui: could not stop trusting a removed PC: {err}");
-                    }
-                }
                 self.saved = self.form.clone();
                 // Our own write is not news.
                 self.config_changed = config_time();
@@ -222,6 +228,12 @@ impl Settings {
             Err(err) => i18n::tf("settings.not_saved", &[("err", &err)]),
         };
     }
+}
+
+/// `mickey forget`'s answer for a key that is not trusted: what Save
+/// wants already holds (a PC forgotten earlier, or never paired).
+fn untrusted_already(err: &str) -> bool {
+    err.contains("no trusted peer has the fingerprint")
 }
 
 impl eframe::App for Settings {
@@ -388,5 +400,23 @@ impl Settings {
         let empty = Peers::default();
         let peers = self.peers.as_ref().unwrap_or(&empty);
         layout::show(ui, canvas, peers, &mut form.pcs, &mut self.drag);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_key_not_trusted_counts_as_forgotten_and_other_errors_do_not() {
+        // From the running Mickey, and from `mickey forget` on its own.
+        assert!(untrusted_already(
+            "error: no trusted peer has the fingerprint ab-cd"
+        ));
+        assert!(untrusted_already(
+            "mickey: no trusted peer has the fingerprint ab-cd"
+        ));
+        assert!(!untrusted_already("Mickey did not answer"));
+        assert!(!untrusted_already("Access is denied. (os error 5)"));
     }
 }

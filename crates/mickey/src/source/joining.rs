@@ -169,6 +169,24 @@ pub(super) fn join(
     }
 }
 
+/// Lists `peer` in config.toml again if the owner removed it there, under
+/// its name or a free one (#586).
+pub(super) fn keep_listed(
+    peer: &mut Peer,
+    address: SocketAddr,
+    position: Option<[i32; 2]>,
+) -> Result<(), String> {
+    peer.name = config::path().and_then(|path| {
+        let text = config::read_text(&path)?;
+        let (kept, name) = config::keep_peer(&text, &peer.name, address, position)?;
+        if kept != text {
+            config::write(&path, &kept)?;
+        }
+        Ok(name)
+    })?;
+    Ok(())
+}
+
 /// A PC new to this one: written into config.toml (a name already taken
 /// gets a number) and added to `peers`, not yet connected. Its index.
 pub(super) fn add_peer(

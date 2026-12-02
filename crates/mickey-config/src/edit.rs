@@ -153,6 +153,23 @@ pub fn add_peer(
     Ok((text, name))
 }
 
+/// `text` with the peer `name` listed: unchanged when it already is,
+/// otherwise added as by `add_peer`. For a PC the running Mickey still
+/// knows but the owner removed from config.toml (#586): pairing it again
+/// saves its key under its name, which needs its block. Returns the text
+/// and the name it is listed under.
+pub fn keep_peer(
+    text: &str,
+    name: &str,
+    address: SocketAddr,
+    position: Option<[i32; 2]>,
+) -> Result<(String, String), String> {
+    if parse(text)?.peers.iter().any(|peer| peer.name == name) {
+        return Ok((text.to_string(), name.to_string()));
+    }
+    add_peer(text, name, address, position)
+}
+
 /// A TOML basic string: quotes and backslashes escaped.
 pub fn toml_string(text: &str) -> String {
     format!("\"{}\"", text.replace('\\', "\\\\").replace('"', "\\\""))

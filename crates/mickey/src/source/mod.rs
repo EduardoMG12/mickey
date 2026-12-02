@@ -36,7 +36,7 @@ mod sound;
 mod switcher;
 
 use hotkeys::{offer_hotkeys, take_hotkeys};
-use joining::{add_peer, join, take_map};
+use joining::{add_peer, join, keep_listed, take_map};
 use layout::{Landing, arrange, edge_crossed, edges_matter, landing, save_position};
 use orders::{found_text, obey, peers_text};
 use switcher::{Switchers, switcher_cards};
@@ -1021,13 +1021,20 @@ pub fn run(
                 format!("error: already pairing with {address}: answer the windows on both PCs")
             } else if let Some(index) = known.filter(|&i| peers[i].key.is_none()) {
                 // Listed but never paired (its code was refused, or it
-                // never answered): pair again, under the name it has.
-                let name = peers[index].name.clone();
-                connect_first(index, &peers[index], &shared, &back_sender);
-                format!(
-                    "ok: {}",
-                    mickey_config::i18n::tf("messages.pairing_with", &[("name", &name)])
-                )
+                // never answered), or removed in the settings: pair again,
+                // under the name it has, back in config.toml so its key
+                // can be saved there (#586).
+                match keep_listed(&mut peers[index], address, positions[index]) {
+                    Ok(()) => {
+                        let name = peers[index].name.clone();
+                        connect_first(index, &peers[index], &shared, &back_sender);
+                        format!(
+                            "ok: {}",
+                            mickey_config::i18n::tf("messages.pairing_with", &[("name", &name)])
+                        )
+                    }
+                    Err(err) => format!("error: {err}"),
+                }
             } else if known.is_some() {
                 format!(
                     "error: {}",
