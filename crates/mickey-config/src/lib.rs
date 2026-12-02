@@ -22,7 +22,7 @@ pub mod version;
 
 pub use address::PeerAddress;
 pub use audio::{Audio, SoundMode, now_seconds};
-pub use edit::{add_peer, set_audio, set_hotkeys, set_key, set_position, toml_string};
+pub use edit::{add_peer, keep_peer, set_audio, set_hotkeys, set_key, set_position, toml_string};
 pub use hotkeys::{
     DEFAULT_BACK, DEFAULT_DOUBLE_TAP, DEFAULT_DOUBLE_TAP_MS, DEFAULT_FORWARD, DEFAULT_NEXT,
     DEFAULT_SWITCHER, DOUBLE_TAP_MS, HotkeySet, Hotkeys,
@@ -668,6 +668,19 @@ mod tests {
         assert_eq!(parsed.touchpad.speed, 16);
         let (_, again) = add_peer(&text, "Windows", address, None).unwrap();
         assert_eq!(again, "Windows (2)");
+    }
+
+    #[test]
+    fn a_removed_peer_is_listed_again_and_a_listed_one_is_left_alone() {
+        let config = "[[peer]]\nname = \"Windows\"\naddress = \"192.0.2.7:4242\"\n";
+        let address = "192.0.2.64:4242".parse().unwrap();
+        let (same, name) = keep_peer(config, "Windows", address, None).unwrap();
+        assert_eq!((same.as_str(), name.as_str()), (config, "Windows"));
+        let (text, name) = keep_peer(config, "Laptop", address, Some([1, 2])).unwrap();
+        assert_eq!(name, "Laptop");
+        let parsed = parse(&text).unwrap();
+        assert_eq!(parsed.peers.len(), 2);
+        assert_eq!(parsed.peers[1].position, Some([1, 2]));
     }
 
     #[test]

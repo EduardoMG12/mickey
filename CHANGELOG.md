@@ -11,6 +11,9 @@ only: no arrows or emoji, which Mickey's font may not have.
 
 ## Unreleased
 
+- A PC you removed in Settings can be connected again: removing it could
+  leave it half removed, and Connect then said it was already one of this
+  PC's PCs (thanks, MR-KOKOS).
 - macOS on Apple Silicon is now supported: share keyboard, mouse,
   clipboard (keeping copies marked secret on the Mac), and shared sound
   (macOS 14.2 or newer), with a Menu Bar icon and LaunchAgent autostart.
