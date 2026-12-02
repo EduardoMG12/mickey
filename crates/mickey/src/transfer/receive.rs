@@ -149,7 +149,8 @@ fn fetch_all(link: &mut Link, offer: &Offer, into: &Path, fetched: &mut Fetched)
         }
         let (top, target) = &places[index];
         if !fetched.claimed.contains(top) {
-            if top.symlink_metadata().is_ok() {
+            let folder = target != top || matches!(entry.kind, Kind::Folder);
+            if !claim(top, folder)? {
                 // Taken meanwhile (by the owner, or another transfer): the
                 // name is picked again next time, never failing for ever.
                 fetched.tops.retain(|(_, here)| here != top);
@@ -418,6 +419,26 @@ fn part_of(target: &Path) -> PathBuf {
     target.with_file_name(name)
 }
 
+/// Takes the top-level name `top` for this transfer, or says it is taken.
+/// A folder is made right here, in one step that fails if anything is
+/// there: two transfers checking the name at once (from two PCs) could
+/// otherwise both find it free and write into one folder. A copied file
+/// needs no more than the check: its `.part` is opened with `create_new`,
+/// and a name taken before the rename is refused there.
+fn claim(top: &Path, folder: bool) -> io::Result<bool> {
+    if !folder {
+        return Ok(top.symlink_metadata().is_err());
+    }
+    if let Some(parent) = top.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    match std::fs::create_dir(top) {
+        Ok(()) => Ok(true),
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => Ok(false),
+        Err(err) => Err(err),
+    }
+}
+
 /// Something appeared at `path` while the transfer waited to write there.
 /// No name in it: errors reach the log, where copied names never go.
 fn taken() -> io::Error {
@@ -482,6 +503,22 @@ mod tests {
         assert_eq!(summary.landed, [fotos]);
         assert_eq!((summary.files, summary.bytes), (3, big.len() as u64 + 5));
         assert!(summary.skipped.is_empty());
+    }
+
+    #[test]
+    fn a_folder_is_claimed_once_however_many_transfers_try() {
+        let scratch = Scratch::new("claim-folder");
+        let fotos = scratch.0.join("into").join("fotos");
+        assert!(claim(&fotos, true).unwrap());
+        assert!(fotos.is_dir());
+        // A second transfer that found the name free a moment ago.
+        assert!(!claim(&fotos, true).unwrap());
+        // A file name is only checked, never made here.
+        let notes = scratch.0.join("into").join("notes.txt");
+        assert!(claim(&notes, false).unwrap());
+        assert!(!notes.exists());
+        std::fs::write(&notes, b"mine").unwrap();
+        assert!(!claim(&notes, false).unwrap());
     }
 
     #[test]
