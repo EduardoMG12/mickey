@@ -410,6 +410,19 @@ Mickey's log says what it is doing (never which keys you press):
   GNOME's, KDE's or Hyprland's own settings, or the This PC tab; elsewhere set them under
   `[touchpad]` in `config.toml` (taps are off until you do). A click on a
   clickpad is always a left click: right-click with a two-finger tap.
+- **VPNs.** A VPN that only carries some traffic (split tunnel: Tailscale
+  without an exit node, Radmin VPN, ZeroTier, most WireGuard setups) leaves
+  Mickey alone: it finds and reaches the other PCs over the local network
+  as before. This was checked with Tailscale on Linux and Radmin VPN on
+  Windows, both on at once. A VPN that sends *all* traffic through the
+  tunnel (full tunnel, as many corporate and privacy VPNs do) usually
+  blocks the local network on purpose, so the PCs can't see each other.
+  That's true for any LAN tool, Mickey included. Turn on the VPN's
+  "allow local network" option if it has one (Tailscale:
+  `--exit-node-allow-lan-access`; WireGuard: leave your LAN out of
+  `AllowedIPs`). Two PCs on the same VPN should also reach each other
+  through it if you save the other PC by its VPN address or name; they
+  won't find each other on their own there (not tested yet).
 - **Windows' secure screens** (lock screen, UAC prompt, `Ctrl+Alt+Del`)
   take no input from any program; if a PC refuses the input, the keyboard
   comes home.
