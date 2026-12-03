@@ -182,3 +182,31 @@ recent copies.
     four.
   - Text copied from a web page or a `.env` file carries no mark: telling it
     is a secret would take guessing from the content, left out on purpose.
+- **Clipboard managers fetch at once; paste on demand saves little where
+  one runs (#469, measured 2026-12-03).** A probe took the clipboard with
+  text advertised but not read, and logged who asked and when (branch
+  `spike/lazy-clipboard`):
+  - *Arch, Hyprland, cliphist 0.7 through `wl-paste --watch`, and
+    wl-clip-persist 0.5:* cliphist read the text 36 ms after the copy.
+    wl-clip-persist then read every type (60–137 ms) and took the
+    selection for itself at 138 ms. A lazy source would lose the
+    clipboard within a tenth of a second and its data would be read
+    anyway. With `x-kde-passwordManagerHint`, cliphist did not read it,
+    but wl-clip-persist still read everything, the hint included.
+  - *Windows 10:* with Win+V history on, the clipboard service (cbdhsvc,
+    in svchost) rendered the text 212 ms after the copy. With history
+    off, or with `ExcludeClipboardContentFromMonitorProcessing`,
+    `CanIncludeInClipboardHistory = 0` and `CanUploadToCloudClipboard =
+    0`, nobody asked in 8 s. Win+V history is off by default.
+  - *KDE Klipper:* not measured, because the test VM did not fit in memory
+    that day. KDE documents that Klipper skips copies with the password
+    hint.
+  - Mickey itself read nothing on either system until the keyboard
+    crossed.
+
+  So paste on demand pays off on Windows with history off (the default)
+  and on Linux without a clipboard manager. Wherever a manager runs, the
+  content is read within a fifth of a second anyway, and marking it
+  excluded to keep managers away would also keep it out of the person's
+  history. Files are already lazy (PRD 0015). #605 is worth doing only for
+  big images, and only after cheaper wins.
