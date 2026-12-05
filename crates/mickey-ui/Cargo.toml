@@ -13,7 +13,7 @@ mickey-config = { path = "../mickey-config" }
 # both Linux display protocols.
 # The mascot in the windows is a PNG; already in the tree through eframe.
 png = "0.18"
-eframe = { version = "0.37", default-features = false, features = [
+eframe = { version = "0.38", default-features = false, features = [
     "glow",
     "default_fonts",
     "wayland",
